@@ -1,0 +1,314 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { Pause, Play, RotateCcw, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { buildCaptions } from '../captions'
+import type { FilmConfig } from '../types'
+import { Petals } from './Petals'
+
+type FilmPlayerProps = {
+  config: FilmConfig
+  onClose: () => void
+}
+
+type Scene =
+  | { kind: 'title'; duration: number }
+  | { kind: 'photo'; photoIndex: number; caption: string; duration: number; ken: 'in' | 'out' }
+  | { kind: 'interlude'; text: string; duration: number }
+  | { kind: 'finale'; duration: number }
+
+const TITLE_MS = 5200
+const PHOTO_MS = 5200
+const INTERLUDE_MS = 4200
+const FINALE_MS = 7000
+
+function buildScenes(config: FilmConfig): Scene[] {
+  const captions = buildCaptions(config.herName, config.fromName, config.message)
+  const scenes: Scene[] = [{ kind: 'title', duration: TITLE_MS }]
+
+  config.photos.forEach((_, index) => {
+    if (index === Math.floor(config.photos.length / 2) && config.photos.length > 2) {
+      scenes.push({
+        kind: 'interlude',
+        text: captions[2] ?? 'Every moment with you',
+        duration: INTERLUDE_MS,
+      })
+    }
+
+    scenes.push({
+      kind: 'photo',
+      photoIndex: index,
+      caption: captions[Math.min(index + 1, captions.length - 2)] ?? '',
+      duration: PHOTO_MS,
+      ken: index % 2 === 0 ? 'in' : 'out',
+    })
+  })
+
+  scenes.push({
+    kind: 'interlude',
+    text: captions[captions.length - 2] ?? 'Happy birthday',
+    duration: INTERLUDE_MS,
+  })
+  scenes.push({ kind: 'finale', duration: FINALE_MS })
+  return scenes
+}
+
+export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
+  const scenes = useMemo(() => buildScenes(config), [config])
+  const [index, setIndex] = useState(0)
+  const [playing, setPlaying] = useState(true)
+  const [elapsed, setElapsed] = useState(0)
+  const elapsedRef = useRef(0)
+  const indexRef = useRef(0)
+
+  useEffect(() => {
+    elapsedRef.current = elapsed
+  }, [elapsed])
+
+  useEffect(() => {
+    indexRef.current = index
+  }, [index])
+
+  const scene = scenes[index]
+  const totalDuration = scenes.reduce((sum, item) => sum + item.duration, 0)
+  const playedBefore = scenes.slice(0, index).reduce((sum, item) => sum + item.duration, 0)
+  const progress = Math.min(1, (playedBefore + elapsed) / totalDuration)
+
+  useEffect(() => {
+    if (!playing) return
+
+    const currentScene = scenes[indexRef.current]
+    if (!currentScene) return
+
+    const startedAt = performance.now() - elapsedRef.current
+    let frame = 0
+
+    const tick = (now: number) => {
+      const nextElapsed = now - startedAt
+      const active = scenes[indexRef.current]
+      if (!active) return
+
+      if (nextElapsed >= active.duration) {
+        if (indexRef.current >= scenes.length - 1) {
+          setElapsed(active.duration)
+          elapsedRef.current = active.duration
+          setPlaying(false)
+          return
+        }
+        const nextIndex = indexRef.current + 1
+        indexRef.current = nextIndex
+        setIndex(nextIndex)
+        setElapsed(0)
+        elapsedRef.current = 0
+        return
+      }
+
+      setElapsed(nextElapsed)
+      elapsedRef.current = nextElapsed
+      frame = requestAnimationFrame(tick)
+    }
+
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [playing, index, scenes])
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key === ' ') {
+        event.preventDefault()
+        setPlaying((value) => !value)
+      }
+      if (event.key === 'ArrowRight') {
+        const nextIndex = Math.min(scenes.length - 1, indexRef.current + 1)
+        indexRef.current = nextIndex
+        setIndex(nextIndex)
+        setElapsed(0)
+        elapsedRef.current = 0
+        setPlaying(true)
+      }
+      if (event.key === 'ArrowLeft') {
+        const nextIndex = Math.max(0, indexRef.current - 1)
+        indexRef.current = nextIndex
+        setIndex(nextIndex)
+        setElapsed(0)
+        elapsedRef.current = 0
+        setPlaying(true)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose, scenes.length])
+
+  function restart() {
+    indexRef.current = 0
+    setIndex(0)
+    setElapsed(0)
+    elapsedRef.current = 0
+    setPlaying(true)
+  }
+
+  if (!scene) return null
+
+  const herName = config.herName.trim() || 'you'
+  const fromName = config.fromName.trim() || 'me'
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-hidden bg-[var(--film)] text-[var(--cream)]">
+      <div className="light-leak" />
+      <div className="film-grain" />
+      <Petals />
+
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`${scene.kind}-${index}`}
+          className="absolute inset-0 flex items-center justify-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {scene.kind === 'title' ? (
+            <div className="relative z-10 px-6 text-center">
+              <motion.p
+                className="font-script text-4xl text-[var(--blush)] sm:text-5xl"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.25, duration: 1 }}
+              >
+                a film for
+              </motion.p>
+              <motion.h1
+                className="font-display mt-3 text-5xl tracking-tight sm:text-7xl md:text-8xl"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.55, duration: 1.1 }}
+              >
+                {herName}
+              </motion.h1>
+              <motion.p
+                className="mx-auto mt-6 max-w-md text-sm tracking-[0.28em] text-[var(--cream-muted)] uppercase"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1.2, duration: 1 }}
+              >
+                happy birthday
+              </motion.p>
+            </div>
+          ) : null}
+
+          {scene.kind === 'photo' ? (
+            <div className="absolute inset-0">
+              <div className="absolute inset-0 overflow-hidden">
+                <img
+                  src={config.photos[scene.photoIndex]?.url}
+                  alt=""
+                  className={`h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
+                />
+                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,6,0.25)_0%,rgba(8,7,6,0.15)_40%,rgba(8,7,6,0.78)_100%)]" />
+              </div>
+              <motion.div
+                className="absolute inset-x-0 bottom-0 z-10 px-6 pb-24 pt-16 sm:px-10 sm:pb-28"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.45, duration: 0.9 }}
+              >
+                <p className="font-display mx-auto max-w-3xl text-center text-2xl leading-snug text-[var(--cream)] sm:text-4xl">
+                  {scene.caption}
+                </p>
+              </motion.div>
+            </div>
+          ) : null}
+
+          {scene.kind === 'interlude' ? (
+            <div className="relative z-10 px-8 text-center">
+              <motion.p
+                className="font-display mx-auto max-w-3xl text-3xl leading-snug sm:text-5xl"
+                initial={{ opacity: 0, scale: 0.98 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 1.1 }}
+              >
+                {scene.text}
+              </motion.p>
+            </div>
+          ) : null}
+
+          {scene.kind === 'finale' ? (
+            <div className="relative z-10 px-6 text-center">
+              <motion.p
+                className="font-script text-5xl text-[var(--blush)] sm:text-6xl"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 1 }}
+              >
+                Happy Birthday
+              </motion.p>
+              <motion.h2
+                className="font-display mt-4 text-4xl sm:text-6xl"
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.35, duration: 1 }}
+              >
+                {herName}
+              </motion.h2>
+              <motion.p
+                className="mx-auto mt-8 max-w-xl text-base leading-relaxed text-[var(--cream-muted)] sm:text-lg"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.9, duration: 1 }}
+              >
+                {config.message.trim() ||
+                  'May this year hold as much softness and joy as you bring into every room.'}
+              </motion.p>
+              <motion.p
+                className="mt-8 text-sm tracking-[0.24em] text-[var(--champagne)] uppercase"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1.4, duration: 1 }}
+              >
+                forever yours — {fromName}
+              </motion.p>
+            </div>
+          ) : null}
+        </motion.div>
+      </AnimatePresence>
+
+      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 p-4 sm:p-6">
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm text-[var(--cream)] backdrop-blur-md transition hover:bg-black/50"
+        >
+          <X className="h-4 w-4" />
+          Close
+        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaying((value) => !value)}
+            className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm text-[var(--cream)] backdrop-blur-md transition hover:bg-black/50"
+          >
+            {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <button
+            type="button"
+            onClick={restart}
+            className="inline-flex items-center gap-2 rounded-full bg-black/35 px-3 py-2 text-sm text-[var(--cream)] backdrop-blur-md transition hover:bg-black/50"
+          >
+            <RotateCcw className="h-4 w-4" />
+            Replay
+          </button>
+        </div>
+      </div>
+
+      <div className="absolute inset-x-0 bottom-0 z-20 px-5 pb-5 sm:px-8 sm:pb-7">
+        <div className="h-1 overflow-hidden rounded-full bg-white/15">
+          <div
+            className="progress-glow h-full rounded-full bg-[linear-gradient(90deg,var(--blush),var(--champagne))] transition-[width] duration-100 ease-linear"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
