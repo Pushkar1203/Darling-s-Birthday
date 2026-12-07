@@ -1,6 +1,6 @@
-# Birthday Film
+# Darling's Birthday
 
-A cinematic birthday tribute you can personalize with photos of her — and of the two of you.
+A cinematic birthday tribute you can personalize with photos of her — and of the two of you. More photos make the film crisper and snappier.
 
 ## What it does
 

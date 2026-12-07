@@ -1,3 +1,7 @@
+type PetalsProps = {
+  density?: 'full' | 'soft' | 'none'
+}
+
 const PETALS = Array.from({ length: 14 }, (_, i) => ({
   id: i,
   left: `${6 + ((i * 7) % 88)}%`,
@@ -6,10 +10,14 @@ const PETALS = Array.from({ length: 14 }, (_, i) => ({
   scale: 0.55 + (i % 4) * 0.18,
 }))
 
-export function Petals() {
+export function Petals({ density = 'full' }: PetalsProps) {
+  if (density === 'none') return null
+
+  const visible = density === 'soft' ? PETALS.slice(0, 6) : PETALS
+
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-      {PETALS.map((petal) => (
+      {visible.map((petal) => (
         <span
           key={petal.id}
           className="petal"

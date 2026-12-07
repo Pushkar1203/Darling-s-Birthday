@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Pause, Play, RotateCcw, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { buildCaptions } from '../captions'
+import { getPacing } from '../pacing'
 import type { FilmConfig } from '../types'
 import { Petals } from './Petals'
 
@@ -16,21 +17,24 @@ type Scene =
   | { kind: 'interlude'; text: string; duration: number }
   | { kind: 'finale'; duration: number }
 
-const TITLE_MS = 5200
-const PHOTO_MS = 5200
-const INTERLUDE_MS = 4200
-const FINALE_MS = 7000
-
 function buildScenes(config: FilmConfig): Scene[] {
+  const pacing = getPacing(config.photos.length)
   const captions = buildCaptions(config.herName, config.fromName, config.message)
-  const scenes: Scene[] = [{ kind: 'title', duration: TITLE_MS }]
+  const scenes: Scene[] = [{ kind: 'title', duration: pacing.titleMs }]
+  const mid = Math.floor(config.photos.length / 2)
 
   config.photos.forEach((_, index) => {
-    if (index === Math.floor(config.photos.length / 2) && config.photos.length > 2) {
+    // With more photos, keep interludes rare so the gallery stays crisp.
+    const showMidInterlude =
+      config.photos.length > 2 &&
+      index === mid &&
+      (config.photos.length < 10 || index % 2 === 0)
+
+    if (showMidInterlude && config.photos.length <= 12) {
       scenes.push({
         kind: 'interlude',
         text: captions[2] ?? 'Every moment with you',
-        duration: INTERLUDE_MS,
+        duration: pacing.interludeMs,
       })
     }
 
@@ -38,7 +42,7 @@ function buildScenes(config: FilmConfig): Scene[] {
       kind: 'photo',
       photoIndex: index,
       caption: captions[Math.min(index + 1, captions.length - 2)] ?? '',
-      duration: PHOTO_MS,
+      duration: pacing.photoMs,
       ken: index % 2 === 0 ? 'in' : 'out',
     })
   })
@@ -46,13 +50,14 @@ function buildScenes(config: FilmConfig): Scene[] {
   scenes.push({
     kind: 'interlude',
     text: captions[captions.length - 2] ?? 'Happy birthday',
-    duration: INTERLUDE_MS,
+    duration: pacing.interludeMs,
   })
-  scenes.push({ kind: 'finale', duration: FINALE_MS })
+  scenes.push({ kind: 'finale', duration: pacing.finaleMs })
   return scenes
 }
 
 export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
+  const pacing = useMemo(() => getPacing(config.photos.length), [config.photos.length])
   const scenes = useMemo(() => buildScenes(config), [config])
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
@@ -151,12 +156,22 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
 
   const herName = config.herName.trim() || 'you'
   const fromName = config.fromName.trim() || 'me'
+  const overlay = `linear-gradient(180deg, rgba(8,7,6,${0.12 + (1 - pacing.crispness) * 0.12}) 0%, rgba(8,7,6,${0.05 + (1 - pacing.crispness) * 0.08}) 45%, rgba(8,7,6,${pacing.overlayBottom}) 100%)`
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[var(--film)] text-[var(--cream)]">
-      <div className="light-leak" />
-      <div className="film-grain" />
-      <Petals />
+    <div
+      className="fixed inset-0 z-50 overflow-hidden bg-[var(--film)] text-[var(--cream)]"
+      style={
+        {
+          '--ken-scale': String(pacing.kenScale),
+          '--ken-duration': `${pacing.kenDurationSec}s`,
+          '--grain-opacity': String(pacing.grainOpacity),
+        } as CSSProperties
+      }
+    >
+      {pacing.crispness < 0.85 ? <div className="light-leak" style={{ opacity: 1 - pacing.crispness * 0.7 }} /> : null}
+      <div className="film-grain film-grain-dynamic" />
+      <Petals density={pacing.petalCount} />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -165,7 +180,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: pacing.fadeSec, ease: [0.22, 1, 0.36, 1] }}
         >
           {scene.kind === 'title' ? (
             <div className="relative z-10 px-6 text-center">
@@ -173,15 +188,15 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="font-script text-4xl text-[var(--blush)] sm:text-5xl"
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.25, duration: 1 }}
+                transition={{ delay: 0.15, duration: Math.max(0.45, pacing.fadeSec) }}
               >
-                a film for
+                Darling&apos;s Birthday
               </motion.p>
               <motion.h1
                 className="font-display mt-3 text-5xl tracking-tight sm:text-7xl md:text-8xl"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.55, duration: 1.1 }}
+                transition={{ delay: 0.35, duration: Math.max(0.55, pacing.fadeSec + 0.15) }}
               >
                 {herName}
               </motion.h1>
@@ -189,9 +204,9 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="mx-auto mt-6 max-w-md text-sm tracking-[0.28em] text-[var(--cream-muted)] uppercase"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 1.2, duration: 1 }}
+                transition={{ delay: 0.7, duration: Math.max(0.4, pacing.fadeSec) }}
               >
-                happy birthday
+                a film made of us
               </motion.p>
             </div>
           ) : null}
@@ -202,17 +217,18 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 <img
                   src={config.photos[scene.photoIndex]?.url}
                   alt=""
-                  className={`h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
+                  decoding="sync"
+                  className={`photo-frame h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
                 />
-                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,6,0.25)_0%,rgba(8,7,6,0.15)_40%,rgba(8,7,6,0.78)_100%)]" />
+                <div className="absolute inset-0" style={{ background: overlay }} />
               </div>
               <motion.div
                 className="absolute inset-x-0 bottom-0 z-10 px-6 pb-24 pt-16 sm:px-10 sm:pb-28"
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45, duration: 0.9 }}
+                transition={{ delay: pacing.fadeSec * 0.35, duration: pacing.fadeSec }}
               >
-                <p className="font-display mx-auto max-w-3xl text-center text-2xl leading-snug text-[var(--cream)] sm:text-4xl">
+                <p className="font-display mx-auto max-w-3xl text-center text-2xl leading-snug text-[var(--cream)] drop-shadow-[0_2px_18px_rgba(0,0,0,0.45)] sm:text-4xl">
                   {scene.caption}
                 </p>
               </motion.div>
@@ -223,9 +239,9 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
             <div className="relative z-10 px-8 text-center">
               <motion.p
                 className="font-display mx-auto max-w-3xl text-3xl leading-snug sm:text-5xl"
-                initial={{ opacity: 0, scale: 0.98 }}
+                initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 1.1 }}
+                transition={{ duration: pacing.fadeSec + 0.15 }}
               >
                 {scene.text}
               </motion.p>
@@ -238,7 +254,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="font-script text-5xl text-[var(--blush)] sm:text-6xl"
                 initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 1 }}
+                transition={{ duration: pacing.fadeSec + 0.2 }}
               >
                 Happy Birthday
               </motion.p>
@@ -246,7 +262,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="font-display mt-4 text-4xl sm:text-6xl"
                 initial={{ opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35, duration: 1 }}
+                transition={{ delay: 0.2, duration: pacing.fadeSec + 0.2 }}
               >
                 {herName}
               </motion.h2>
@@ -254,7 +270,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="mx-auto mt-8 max-w-xl text-base leading-relaxed text-[var(--cream-muted)] sm:text-lg"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 0.9, duration: 1 }}
+                transition={{ delay: 0.45, duration: pacing.fadeSec + 0.2 }}
               >
                 {config.message.trim() ||
                   'May this year hold as much softness and joy as you bring into every room.'}
@@ -263,7 +279,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 className="mt-8 text-sm tracking-[0.24em] text-[var(--champagne)] uppercase"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ delay: 1.4, duration: 1 }}
+                transition={{ delay: 0.7, duration: pacing.fadeSec + 0.2 }}
               >
                 forever yours — {fromName}
               </motion.p>
