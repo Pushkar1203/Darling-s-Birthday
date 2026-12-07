@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { buildCaptions } from '../captions'
 import { getPacing } from '../pacing'
 import type { FilmConfig } from '../types'
+import { KissMoment } from './KissMoment'
 import { Petals } from './Petals'
 
 type FilmPlayerProps = {
@@ -15,6 +16,7 @@ type Scene =
   | { kind: 'title'; duration: number }
   | { kind: 'photo'; photoIndex: number; caption: string; duration: number; ken: 'in' | 'out' }
   | { kind: 'interlude'; text: string; duration: number }
+  | { kind: 'kiss'; duration: number }
   | { kind: 'finale'; duration: number }
 
 function buildScenes(config: FilmConfig): Scene[] {
@@ -52,6 +54,7 @@ function buildScenes(config: FilmConfig): Scene[] {
     text: captions[captions.length - 2] ?? 'Happy birthday',
     duration: pacing.interludeMs,
   })
+  scenes.push({ kind: 'kiss', duration: pacing.kissMs })
   scenes.push({ kind: 'finale', duration: pacing.finaleMs })
   return scenes
 }
@@ -246,6 +249,16 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                 {scene.text}
               </motion.p>
             </div>
+          ) : null}
+
+          {scene.kind === 'kiss' ? (
+            <KissMoment
+              leftPhoto={config.photos[0]}
+              rightPhoto={config.photos[config.photos.length - 1] ?? config.photos[0]}
+              herName={herName}
+              fromName={fromName}
+              fadeSec={pacing.fadeSec}
+            />
           ) : null}
 
           {scene.kind === 'finale' ? (

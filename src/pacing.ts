@@ -3,6 +3,7 @@ export type FilmPacing = {
   titleMs: number
   photoMs: number
   interludeMs: number
+  kissMs: number
   finaleMs: number
   fadeSec: number
   kenScale: number
@@ -31,6 +32,7 @@ export function getPacing(photoCount: number): FilmPacing {
     titleMs: Math.round(lerp(5200, 2800, t)),
     photoMs: Math.round(lerp(5200, 2600, t)),
     interludeMs: Math.round(lerp(4200, 2200, t)),
+    kissMs: Math.round(lerp(6800, 5600, t)),
     finaleMs: Math.round(lerp(7000, 4200, t)),
     fadeSec: Number(lerp(0.9, 0.35, t).toFixed(2)),
     kenScale: Number(lerp(1.1, 1.035, t).toFixed(3)),
