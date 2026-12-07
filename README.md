@@ -9,7 +9,8 @@ A free cinematic birthday film maker. Anyone can add photos, personalize a messa
 - Optional birthday music bed (any audio file); music ducks when a clip keeps its audio
 - Cinematic playback with Ken Burns, captions, and a closing kiss beat
 - Crisper pacing as you add more media
-- Install on Android or iPhone (PWA) from the Download buttons
+- Download birthday video as a shareable WebM/MP4 file
+- Install the website as a phone home-screen app (separate from video download)
 
 Media stays in the browser — nothing is uploaded to a server.
 

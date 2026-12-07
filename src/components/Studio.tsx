@@ -4,6 +4,7 @@ import { fileToMediaItem, revokeMediaUrl, stillUrl } from '../media'
 import { SAMPLE_PHOTOS } from '../samplePhotos'
 import type { FilmConfig, MediaItem } from '../types'
 import { DownloadButtons } from './DownloadButtons'
+import { ExportVideoButton } from './ExportVideoButton'
 
 type StudioProps = {
   config: FilmConfig
@@ -398,6 +399,8 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
               <Play className="h-5 w-5 fill-current transition group-enabled:group-hover:scale-110" />
               Play birthday film
             </button>
+
+            <ExportVideoButton config={config} disabled={!canPlay} />
 
             {!canPlay ? (
               <button

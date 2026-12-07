@@ -74,10 +74,6 @@ export function DownloadButtons() {
   }
 
   function installIos() {
-    if (platform.standalone || installed) {
-      setIosGuideOpen(true)
-      return
-    }
     setIosGuideOpen(true)
   }
 
@@ -85,12 +81,13 @@ export function DownloadButtons() {
     <section className="rounded-[1.75rem] border border-[color-mix(in_oklab,var(--cream)_12%,transparent)] bg-[color-mix(in_oklab,var(--ink-soft)_88%,transparent)] p-6 sm:p-7">
       <div className="mb-2 flex items-center gap-2 text-[var(--champagne)]">
         <Smartphone className="h-4 w-4" />
-        <span className="text-xs font-medium tracking-[0.22em] uppercase">Free on your phone</span>
+        <span className="text-xs font-medium tracking-[0.22em] uppercase">Install the website app</span>
       </div>
-      <h2 className="font-display text-2xl text-[var(--cream)]">Download the app</h2>
+      <h2 className="font-display text-2xl text-[var(--cream)]">Add to phone home screen</h2>
       <p className="mt-2 text-sm leading-relaxed text-[var(--cream-muted)]">
-        100% free for everyone. Install Darling&apos;s Birthday on Android or iPhone and keep your
-        film a tap away — photos stay on your device.
+        This installs Darling&apos;s Birthday like an app shortcut. It does <span className="text-[var(--cream)]">not</span>{' '}
+        download your birthday video file — use <span className="text-[var(--cream)]">Download birthday video</span> above
+        for that.
       </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -100,7 +97,7 @@ export function DownloadButtons() {
           className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--cream)] px-5 py-3 text-sm font-medium text-[var(--ink)] transition hover:bg-white"
         >
           <Download className="h-4 w-4" />
-          Download for Android
+          Install on Android
         </button>
         <button
           type="button"
@@ -108,7 +105,7 @@ export function DownloadButtons() {
           className="inline-flex items-center justify-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--cream)_22%,transparent)] px-5 py-3 text-sm font-medium text-[var(--cream)] transition hover:border-[var(--champagne)]"
         >
           <Download className="h-4 w-4" />
-          Download for iOS
+          Install on iPhone
         </button>
       </div>
 
