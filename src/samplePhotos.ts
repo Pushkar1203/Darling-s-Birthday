@@ -1,4 +1,4 @@
-import type { Photo } from './types'
+import type { MediaItem } from './types'
 
 function gradientPhoto(
   id: string,
@@ -6,7 +6,7 @@ function gradientPhoto(
   from: string,
   to: string,
   accent: string,
-): Photo {
+): MediaItem {
   const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
   <defs>
@@ -26,12 +26,13 @@ function gradientPhoto(
 
   return {
     id,
+    kind: 'image',
     name,
     url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
   }
 }
 
-export const SAMPLE_PHOTOS: Photo[] = [
+export const SAMPLE_PHOTOS: MediaItem[] = [
   gradientPhoto('sample-1', 'golden-dusk.svg', '#2a1a14', '#8b5a3c', '#d4a574'),
   gradientPhoto('sample-2', 'rose-window.svg', '#1d1218', '#7a4550', '#e8b4b8'),
   gradientPhoto('sample-3', 'champagne-haze.svg', '#17120e', '#6d5340', '#e8c9a8'),

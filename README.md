@@ -4,12 +4,14 @@ A free cinematic birthday film maker. Anyone can add photos, personalize a messa
 
 ## Features
 
-- Drag-and-drop photos, reorder, personalize names + message
+- Drag-and-drop photos and videos, reorder, personalize names + message
+- Per-video **Sound removed** / **Keep sound**
+- Optional birthday music bed (any audio file); music ducks when a clip keeps its audio
 - Cinematic playback with Ken Burns, captions, and a closing kiss beat
-- Crisper pacing as you add more photos
+- Crisper pacing as you add more media
 - Install on Android or iPhone (PWA) from the Download buttons
 
-Photos stay in the browser — nothing is uploaded to a server.
+Media stays in the browser — nothing is uploaded to a server.
 
 ## Run locally
 

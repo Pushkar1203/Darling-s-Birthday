@@ -1,15 +1,20 @@
 import { motion } from 'framer-motion'
-import type { Photo } from '../types'
 
 type KissMomentProps = {
-  leftPhoto?: Photo
-  rightPhoto?: Photo
+  leftPhotoUrl?: string
+  rightPhotoUrl?: string
   herName: string
   fromName: string
   fadeSec: number
 }
 
-export function KissMoment({ leftPhoto, rightPhoto, herName, fromName, fadeSec }: KissMomentProps) {
+export function KissMoment({
+  leftPhotoUrl,
+  rightPhotoUrl,
+  herName,
+  fromName,
+  fadeSec,
+}: KissMomentProps) {
   return (
     <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6">
       <div className="relative h-[min(56vh,400px)] w-full max-w-xl overflow-visible">
@@ -31,7 +36,7 @@ export function KissMoment({ leftPhoto, rightPhoto, herName, fromName, fadeSec }
           animate={{ x: [-260, -168, -152], opacity: 1 }}
           transition={{ duration: 2.55, times: [0, 0.58, 1], ease: [0.22, 1, 0.36, 1] }}
         >
-          <ProfileSilhouette side="left" photo={leftPhoto} />
+          <ProfileSilhouette side="left" photoUrl={leftPhotoUrl} />
         </motion.div>
 
         <motion.div
@@ -40,7 +45,7 @@ export function KissMoment({ leftPhoto, rightPhoto, herName, fromName, fadeSec }
           animate={{ x: [70, -12, -28], opacity: 1 }}
           transition={{ duration: 2.55, times: [0, 0.58, 1], ease: [0.22, 1, 0.36, 1] }}
         >
-          <ProfileSilhouette side="right" photo={rightPhoto} />
+          <ProfileSilhouette side="right" photoUrl={rightPhotoUrl} />
         </motion.div>
 
         <motion.div
@@ -86,15 +91,15 @@ export function KissMoment({ leftPhoto, rightPhoto, herName, fromName, fadeSec }
 
 type ProfileSilhouetteProps = {
   side: 'left' | 'right'
-  photo?: Photo
+  photoUrl?: string
 }
 
-function ProfileSilhouette({ side, photo }: ProfileSilhouetteProps) {
+function ProfileSilhouette({ side, photoUrl }: ProfileSilhouetteProps) {
   const isLeft = side === 'left'
 
   return (
     <div className="relative w-[168px] sm:w-[190px]">
-      {photo ? (
+      {photoUrl ? (
         <motion.div
           className={`absolute z-10 h-[76px] w-[76px] overflow-hidden rounded-full border-[2.5px] border-[color-mix(in_oklab,var(--cream)_65%,transparent)] bg-[var(--ink-soft)] shadow-[0_12px_28px_rgba(0,0,0,0.45)] sm:h-[90px] sm:w-[90px] ${
             isLeft ? 'right-[18px] top-[-10px]' : 'left-[18px] top-[-10px]'
@@ -103,7 +108,7 @@ function ProfileSilhouette({ side, photo }: ProfileSilhouetteProps) {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.4, duration: 0.85 }}
         >
-          <img src={photo.url} alt="" className="h-full w-full object-cover" decoding="sync" />
+          <img src={photoUrl} alt="" className="h-full w-full object-cover" decoding="sync" />
         </motion.div>
       ) : null}
 

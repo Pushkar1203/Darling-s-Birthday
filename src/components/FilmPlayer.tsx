@@ -2,8 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Pause, Play, RotateCcw, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { buildCaptions } from '../captions'
+import { stillUrl } from '../media'
 import { getPacing } from '../pacing'
-import type { FilmConfig } from '../types'
+import type { FilmConfig, MediaItem } from '../types'
 import { KissMoment } from './KissMoment'
 import { Petals } from './Petals'
 
@@ -14,25 +15,31 @@ type FilmPlayerProps = {
 
 type Scene =
   | { kind: 'title'; duration: number }
-  | { kind: 'photo'; photoIndex: number; caption: string; duration: number; ken: 'in' | 'out' }
+  | { kind: 'media'; mediaIndex: number; caption: string; duration: number; ken: 'in' | 'out' }
   | { kind: 'interlude'; text: string; duration: number }
   | { kind: 'kiss'; duration: number }
   | { kind: 'finale'; duration: number }
 
+function sceneDurationForMedia(item: MediaItem, photoMs: number) {
+  if (item.kind === 'video' && item.durationMs) {
+    return Math.min(Math.max(item.durationMs, 3000), 15000)
+  }
+  return photoMs
+}
+
 function buildScenes(config: FilmConfig): Scene[] {
-  const pacing = getPacing(config.photos.length)
+  const pacing = getPacing(config.media.length)
   const captions = buildCaptions(config.herName, config.fromName, config.message)
   const scenes: Scene[] = [{ kind: 'title', duration: pacing.titleMs }]
-  const mid = Math.floor(config.photos.length / 2)
+  const mid = Math.floor(config.media.length / 2)
 
-  config.photos.forEach((_, index) => {
-    // With more photos, keep interludes rare so the gallery stays crisp.
+  config.media.forEach((item, index) => {
     const showMidInterlude =
-      config.photos.length > 2 &&
+      config.media.length > 2 &&
       index === mid &&
-      (config.photos.length < 10 || index % 2 === 0)
+      (config.media.length < 10 || index % 2 === 0)
 
-    if (showMidInterlude && config.photos.length <= 12) {
+    if (showMidInterlude && config.media.length <= 12) {
       scenes.push({
         kind: 'interlude',
         text: captions[2] ?? 'Every moment with you',
@@ -41,10 +48,10 @@ function buildScenes(config: FilmConfig): Scene[] {
     }
 
     scenes.push({
-      kind: 'photo',
-      photoIndex: index,
+      kind: 'media',
+      mediaIndex: index,
       caption: captions[Math.min(index + 1, captions.length - 2)] ?? '',
-      duration: pacing.photoMs,
+      duration: sceneDurationForMedia(item, pacing.photoMs),
       ken: index % 2 === 0 ? 'in' : 'out',
     })
   })
@@ -59,14 +66,23 @@ function buildScenes(config: FilmConfig): Scene[] {
   return scenes
 }
 
+function pickKissStills(media: MediaItem[]) {
+  const images = media.filter((item) => item.kind === 'image')
+  const left = stillUrl(images[0] ?? media[0])
+  const right = stillUrl(images[images.length - 1] ?? media[media.length - 1] ?? media[0])
+  return { left, right }
+}
+
 export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
-  const pacing = useMemo(() => getPacing(config.photos.length), [config.photos.length])
+  const pacing = useMemo(() => getPacing(config.media.length), [config.media.length])
   const scenes = useMemo(() => buildScenes(config), [config])
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [elapsed, setElapsed] = useState(0)
   const elapsedRef = useRef(0)
   const indexRef = useRef(0)
+  const musicRef = useRef<HTMLAudioElement | null>(null)
+  const videoRef = useRef<HTMLVideoElement | null>(null)
 
   useEffect(() => {
     elapsedRef.current = elapsed
@@ -80,6 +96,10 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
   const totalDuration = scenes.reduce((sum, item) => sum + item.duration, 0)
   const playedBefore = scenes.slice(0, index).reduce((sum, item) => sum + item.duration, 0)
   const progress = Math.min(1, (playedBefore + elapsed) / totalDuration)
+
+  const activeMedia =
+    scene?.kind === 'media' ? config.media[scene.mediaIndex] : undefined
+  const videoKeepsAudio = activeMedia?.kind === 'video' && Boolean(activeMedia.keepAudio)
 
   useEffect(() => {
     if (!playing) return
@@ -147,12 +167,65 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, scenes.length])
 
+  // Birthday music bed
+  useEffect(() => {
+    if (!config.music?.url) return
+    const audio = new Audio(config.music.url)
+    audio.loop = true
+    audio.volume = 0.42
+    musicRef.current = audio
+    void audio.play().catch(() => {
+      // Autoplay may be blocked until a gesture; film open counts as one on most browsers.
+    })
+    return () => {
+      audio.pause()
+      audio.src = ''
+      musicRef.current = null
+    }
+  }, [config.music?.url])
+
+  useEffect(() => {
+    const audio = musicRef.current
+    if (!audio) return
+    if (!playing) {
+      audio.pause()
+      return
+    }
+    audio.volume = videoKeepsAudio ? 0.08 : 0.42
+    void audio.play().catch(() => undefined)
+  }, [playing, videoKeepsAudio, index])
+
+  // Drive the active video clip with the scene clock
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video || activeMedia?.kind !== 'video') return
+    video.currentTime = 0
+    video.muted = !activeMedia.keepAudio
+    if (playing) {
+      void video.play().catch(() => undefined)
+    } else {
+      video.pause()
+    }
+  }, [activeMedia, index, playing])
+
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+    if (playing) void video.play().catch(() => undefined)
+    else video.pause()
+  }, [playing])
+
   function restart() {
     indexRef.current = 0
     setIndex(0)
     setElapsed(0)
     elapsedRef.current = 0
     setPlaying(true)
+    const audio = musicRef.current
+    if (audio) {
+      audio.currentTime = 0
+      void audio.play().catch(() => undefined)
+    }
   }
 
   if (!scene) return null
@@ -160,6 +233,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
   const herName = config.herName.trim() || 'you'
   const fromName = config.fromName.trim() || 'me'
   const overlay = `linear-gradient(180deg, rgba(8,7,6,${0.12 + (1 - pacing.crispness) * 0.12}) 0%, rgba(8,7,6,${0.05 + (1 - pacing.crispness) * 0.08}) 45%, rgba(8,7,6,${pacing.overlayBottom}) 100%)`
+  const kissStills = pickKissStills(config.media)
 
   return (
     <div
@@ -172,7 +246,9 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
         } as CSSProperties
       }
     >
-      {pacing.crispness < 0.85 ? <div className="light-leak" style={{ opacity: 1 - pacing.crispness * 0.7 }} /> : null}
+      {pacing.crispness < 0.85 ? (
+        <div className="light-leak" style={{ opacity: 1 - pacing.crispness * 0.7 }} />
+      ) : null}
       <div className="film-grain film-grain-dynamic" />
       <Petals density={pacing.petalCount} />
 
@@ -214,15 +290,28 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
             </div>
           ) : null}
 
-          {scene.kind === 'photo' ? (
+          {scene.kind === 'media' ? (
             <div className="absolute inset-0">
               <div className="absolute inset-0 overflow-hidden">
-                <img
-                  src={config.photos[scene.photoIndex]?.url}
-                  alt=""
-                  decoding="sync"
-                  className={`photo-frame h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
-                />
+                {activeMedia?.kind === 'video' ? (
+                  <video
+                    key={activeMedia.id}
+                    ref={videoRef}
+                    src={activeMedia.url}
+                    poster={activeMedia.posterUrl}
+                    className="photo-frame h-full w-full object-cover"
+                    playsInline
+                    muted={!activeMedia.keepAudio}
+                    loop={false}
+                  />
+                ) : (
+                  <img
+                    src={activeMedia?.url}
+                    alt=""
+                    decoding="sync"
+                    className={`photo-frame h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
+                  />
+                )}
                 <div className="absolute inset-0" style={{ background: overlay }} />
               </div>
               <motion.div
@@ -253,8 +342,8 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
 
           {scene.kind === 'kiss' ? (
             <KissMoment
-              leftPhoto={config.photos[0]}
-              rightPhoto={config.photos[config.photos.length - 1] ?? config.photos[0]}
+              leftPhotoUrl={kissStills.left}
+              rightPhotoUrl={kissStills.right}
               herName={herName}
               fromName={fromName}
               fadeSec={pacing.fadeSec}

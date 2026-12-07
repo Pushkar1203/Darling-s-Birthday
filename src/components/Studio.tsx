@@ -1,7 +1,8 @@
-import { ImagePlus, Play, Sparkles, Trash2, Upload } from 'lucide-react'
+import { ImagePlus, Music2, Play, Sparkles, Trash2, Upload, Volume2, VolumeX } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { fileToMediaItem, revokeMediaUrl, stillUrl } from '../media'
 import { SAMPLE_PHOTOS } from '../samplePhotos'
-import type { FilmConfig, Photo } from '../types'
+import type { FilmConfig, MediaItem } from '../types'
 import { DownloadButtons } from './DownloadButtons'
 
 type StudioProps = {
@@ -10,44 +11,37 @@ type StudioProps = {
   onPlay: (next?: FilmConfig) => void
 }
 
-function createId() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-}
-
 export function Studio({ config, onChange, onPlay }: StudioProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const musicRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const canPlay = config.photos.length > 0
+  const canPlay = config.media.length > 0
 
   async function addFiles(files: FileList | File[]) {
-    const list = Array.from(files).filter((file) => file.type.startsWith('image/'))
+    const list = Array.from(files).filter(
+      (file) => file.type.startsWith('image/') || file.type.startsWith('video/'),
+    )
     if (!list.length) {
-      setError('Please drop image files — JPG, PNG, or WEBP work best.')
+      setError('Please drop photos or videos — JPG, PNG, WEBP, MP4, or MOV.')
       return
     }
 
     setError(null)
-    const nextPhotos: Photo[] = await Promise.all(
-      list.map(
-        (file) =>
-          new Promise<Photo>((resolve, reject) => {
-            const reader = new FileReader()
-            reader.onload = () => {
-              resolve({
-                id: createId(),
-                url: String(reader.result),
-                name: file.name,
-              })
-            }
-            reader.onerror = () => reject(new Error(`Could not read ${file.name}`))
-            reader.readAsDataURL(file)
-          }),
-      ),
-    )
-
-    onChange({ ...config, photos: [...config.photos, ...nextPhotos] })
+    setBusy(true)
+    try {
+      const nextItems: MediaItem[] = []
+      for (const file of list) {
+        nextItems.push(await fileToMediaItem(file))
+      }
+      onChange({ ...config, media: [...config.media, ...nextItems] })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not add one of those files.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   function onInputChange(event: ChangeEvent<HTMLInputElement>) {
@@ -65,22 +59,59 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
     }
   }
 
-  function removePhoto(id: string) {
+  function removeMedia(id: string) {
+    const target = config.media.find((item) => item.id === id)
+    if (target) revokeMediaUrl(target)
     onChange({
       ...config,
-      photos: config.photos.filter((photo) => photo.id !== id),
+      media: config.media.filter((item) => item.id !== id),
     })
   }
 
-  function movePhoto(id: string, direction: -1 | 1) {
-    const index = config.photos.findIndex((photo) => photo.id === id)
+  function moveMedia(id: string, direction: -1 | 1) {
+    const index = config.media.findIndex((item) => item.id === id)
     if (index < 0) return
     const target = index + direction
-    if (target < 0 || target >= config.photos.length) return
-    const photos = [...config.photos]
-    const [item] = photos.splice(index, 1)
-    photos.splice(target, 0, item)
-    onChange({ ...config, photos })
+    if (target < 0 || target >= config.media.length) return
+    const media = [...config.media]
+    const [item] = media.splice(index, 1)
+    media.splice(target, 0, item)
+    onChange({ ...config, media })
+  }
+
+  function setKeepAudio(id: string, keepAudio: boolean) {
+    onChange({
+      ...config,
+      media: config.media.map((item) => (item.id === id ? { ...item, keepAudio } : item)),
+    })
+  }
+
+  function onMusicChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|wav|aac|ogg)$/i.test(file.name)) {
+      setError('Please choose an audio file for the birthday music (MP3, M4A, WAV…).')
+      return
+    }
+    if (config.music?.url.startsWith('blob:')) {
+      URL.revokeObjectURL(config.music.url)
+    }
+    setError(null)
+    onChange({
+      ...config,
+      music: {
+        url: URL.createObjectURL(file),
+        name: file.name,
+      },
+    })
+  }
+
+  function clearMusic() {
+    if (config.music?.url.startsWith('blob:')) {
+      URL.revokeObjectURL(config.music.url)
+    }
+    onChange({ ...config, music: null })
   }
 
   return (
@@ -95,8 +126,8 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
             Darling&apos;s Birthday
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--cream-muted)] sm:text-lg">
-            Make a cinematic birthday film for anyone you love — free, no sign-up. Drop in photos,
-            add a message, and press play. The more photos you add, the crisper it gets.
+            Add photos and videos, choose whether to keep each video&apos;s sound, drop in your own
+            music, then press play.
           </p>
         </header>
 
@@ -124,24 +155,25 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
                   <Upload className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="font-display text-2xl text-[var(--cream)]">Add your photos</h2>
+                  <h2 className="font-display text-2xl text-[var(--cream)]">Add photos & videos</h2>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--cream-muted)]">
-                    Drag and drop images here, or choose files. Order matters — the film plays them
-                    in the sequence you set.
+                    Drag and drop images or clips. For each video you can remove background sound or
+                    keep it. Order matters.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  className="inline-flex items-center gap-2 rounded-full bg-[var(--cream)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-white"
+                  disabled={busy}
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--cream)] px-5 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-white disabled:opacity-50"
                 >
                   <ImagePlus className="h-4 w-4" />
-                  Choose photos
+                  {busy ? 'Adding…' : 'Choose photos & videos'}
                 </button>
                 <input
                   ref={inputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/*"
                   multiple
                   className="hidden"
                   onChange={onInputChange}
@@ -155,54 +187,101 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
               </p>
             ) : null}
 
-            {config.photos.length === 0 ? (
+            {config.media.length === 0 ? (
               <div className="rounded-[1.5rem] border border-[color-mix(in_oklab,var(--cream)_10%,transparent)] bg-[color-mix(in_oklab,var(--ink-soft)_70%,transparent)] px-5 py-6 text-sm text-[var(--cream-muted)]">
-                No photos yet. Once you add them, your film will open with her name, glide through
-                each picture, and close on your birthday message.
+                No media yet. Add stills and clips — then pick birthday music on the right.
               </div>
             ) : (
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {config.photos.map((photo, index) => (
-                  <li
-                    key={photo.id}
-                    className="group relative overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--cream)_12%,transparent)] bg-[var(--ink-soft)]"
-                  >
-                    <img
-                      src={photo.url}
-                      alt={photo.name}
-                      className="aspect-[4/5] w-full object-cover"
-                    />
-                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent p-2.5 pt-8">
-                      <span className="text-xs text-[var(--cream)]">{index + 1}</span>
-                      <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
-                        <button
-                          type="button"
-                          aria-label="Move earlier"
-                          onClick={() => movePhoto(photo.id, -1)}
-                          className="rounded-full bg-black/40 px-2 py-1 text-xs text-[var(--cream)]"
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Move later"
-                          onClick={() => movePhoto(photo.id, 1)}
-                          className="rounded-full bg-black/40 px-2 py-1 text-xs text-[var(--cream)]"
-                        >
-                          →
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Remove photo"
-                          onClick={() => removePhoto(photo.id)}
-                          className="rounded-full bg-black/40 p-1.5 text-[var(--blush)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {config.media.map((item, index) => {
+                  const preview = stillUrl(item) ?? item.url
+                  return (
+                    <li
+                      key={item.id}
+                      className="group relative overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--cream)_12%,transparent)] bg-[var(--ink-soft)]"
+                    >
+                      {item.kind === 'video' ? (
+                        <video
+                          src={item.url}
+                          poster={item.posterUrl}
+                          muted
+                          playsInline
+                          preload="metadata"
+                          className="aspect-[4/5] w-full object-cover"
+                        />
+                      ) : (
+                        <img src={preview} alt={item.name} className="aspect-[4/5] w-full object-cover" />
+                      )}
+
+                      <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-2.5">
+                        <span className="rounded-full bg-black/45 px-2 py-1 text-[10px] tracking-[0.14em] text-[var(--cream)] uppercase">
+                          {item.kind === 'video' ? 'Video' : 'Photo'}
+                        </span>
+                        <span className="rounded-full bg-black/45 px-2 py-1 text-xs text-[var(--cream)]">
+                          {index + 1}
+                        </span>
                       </div>
-                    </div>
-                  </li>
-                ))}
+
+                      <div className="absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent p-2.5 pt-10">
+                        {item.kind === 'video' ? (
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setKeepAudio(item.id, false)}
+                              className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] ${
+                                item.keepAudio === false
+                                  ? 'bg-[var(--blush)] text-[var(--ink)]'
+                                  : 'bg-black/45 text-[var(--cream)]'
+                              }`}
+                            >
+                              <VolumeX className="h-3 w-3" />
+                              Sound removed
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setKeepAudio(item.id, true)}
+                              className={`inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-[11px] ${
+                                item.keepAudio
+                                  ? 'bg-[var(--champagne)] text-[var(--ink)]'
+                                  : 'bg-black/45 text-[var(--cream)]'
+                              }`}
+                            >
+                              <Volume2 className="h-3 w-3" />
+                              Keep sound
+                            </button>
+                          </div>
+                        ) : null}
+
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            aria-label="Move earlier"
+                            onClick={() => moveMedia(item.id, -1)}
+                            className="rounded-full bg-black/40 px-2 py-1 text-xs text-[var(--cream)]"
+                          >
+                            ←
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Move later"
+                            onClick={() => moveMedia(item.id, 1)}
+                            className="rounded-full bg-black/40 px-2 py-1 text-xs text-[var(--cream)]"
+                          >
+                            →
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Remove"
+                            onClick={() => removeMedia(item.id)}
+                            className="rounded-full bg-black/40 p-1.5 text-[var(--blush)]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </section>
@@ -239,11 +318,54 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
                 <textarea
                   value={config.message}
                   onChange={(event) => onChange({ ...config, message: event.target.value })}
-                  rows={5}
+                  rows={4}
                   placeholder="Write the words you want her to feel..."
                   className="w-full resize-none rounded-2xl border border-[color-mix(in_oklab,var(--cream)_14%,transparent)] bg-[var(--ink)] px-4 py-3 text-[var(--cream)] outline-none transition placeholder:text-[color-mix(in_oklab,var(--cream)_35%,transparent)] focus:border-[var(--champagne)]"
                 />
               </label>
+            </div>
+
+            <div className="rounded-[1.75rem] border border-[color-mix(in_oklab,var(--cream)_12%,transparent)] bg-[color-mix(in_oklab,var(--ink-soft)_88%,transparent)] p-6 sm:p-7">
+              <div className="mb-4 flex items-center gap-2 text-[var(--champagne)]">
+                <Music2 className="h-4 w-4" />
+                <span className="text-xs font-medium tracking-[0.22em] uppercase">Birthday music</span>
+              </div>
+              <p className="text-sm leading-relaxed text-[var(--cream-muted)]">
+                Add any song to play under the film. When a video keeps its own sound, the music softens
+                automatically.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => musicRef.current?.click()}
+                  className="inline-flex items-center gap-2 rounded-full bg-[var(--cream)] px-4 py-2.5 text-sm font-medium text-[var(--ink)] transition hover:bg-white"
+                >
+                  <Music2 className="h-4 w-4" />
+                  {config.music ? 'Change music' : 'Add music'}
+                </button>
+                {config.music ? (
+                  <button
+                    type="button"
+                    onClick={clearMusic}
+                    className="inline-flex items-center gap-2 rounded-full border border-[color-mix(in_oklab,var(--cream)_18%,transparent)] px-4 py-2.5 text-sm text-[var(--cream-muted)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Remove
+                  </button>
+                ) : null}
+                <input
+                  ref={musicRef}
+                  type="file"
+                  accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg"
+                  className="hidden"
+                  onChange={onMusicChange}
+                />
+              </div>
+              {config.music ? (
+                <p className="mt-3 truncate text-xs text-[var(--champagne-soft)]">{config.music.name}</p>
+              ) : (
+                <p className="mt-3 text-xs text-[var(--cream-muted)]">No music yet — optional but lovely.</p>
+              )}
             </div>
 
             <button
@@ -263,7 +385,7 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
                   const next = {
                     ...config,
                     herName: config.herName || 'My Love',
-                    photos: SAMPLE_PHOTOS,
+                    media: SAMPLE_PHOTOS,
                   }
                   onPlay(next)
                 }}
@@ -274,7 +396,7 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
             ) : null}
 
             <p className="text-center text-xs leading-relaxed text-[var(--cream-muted)]">
-              Tip: 8–16 photos feel especially crisp. Landscape and portrait both work.
+              Tip: mix stills and short clips. Videos default to background sound removed.
             </p>
 
             <DownloadButtons />
