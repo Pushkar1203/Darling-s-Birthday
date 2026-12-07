@@ -3,7 +3,6 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { fileToMediaItem, revokeMediaUrl, stillUrl } from '../media'
 import { SAMPLE_PHOTOS } from '../samplePhotos'
 import type { FilmConfig, MediaItem } from '../types'
-import { DownloadButtons } from './DownloadButtons'
 import { ExportVideoButton } from './ExportVideoButton'
 
 type StudioProps = {
@@ -420,10 +419,9 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
             ) : null}
 
             <p className="text-center text-xs leading-relaxed text-[var(--cream-muted)]">
-              Tip: mix stills and short clips. Videos default to background sound removed.
+              Tip: mix stills and short clips. Use <span className="text-[var(--cream)]">Download birthday video</span> to
+              save a normal video file to your device.
             </p>
-
-            <DownloadButtons />
           </section>
         </div>
       </div>

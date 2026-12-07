@@ -42,10 +42,10 @@ export function ExportVideoButton({ config, disabled }: ExportVideoButtonProps) 
         type="button"
         disabled={disabled || busy}
         onClick={() => void handleExport()}
-        className="group flex w-full items-center justify-center gap-3 rounded-full border border-[color-mix(in_oklab,var(--cream)_22%,transparent)] bg-[color-mix(in_oklab,var(--ink-soft)_70%,transparent)] px-6 py-3.5 text-sm font-medium text-[var(--cream)] transition hover:border-[var(--champagne)] disabled:cursor-not-allowed disabled:opacity-40"
+        className="group flex w-full items-center justify-center gap-3 rounded-full bg-[var(--cream)] px-6 py-3.5 text-base font-medium text-[var(--ink)] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
       >
         {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-        {busy ? 'Creating birthday video…' : 'Download birthday video'}
+        {busy ? 'Creating birthday video…' : 'Download birthday video (.mp4/.webm)'}
       </button>
 
       {busy || progress > 0 ? (
@@ -60,7 +60,7 @@ export function ExportVideoButton({ config, disabled }: ExportVideoButtonProps) 
         </div>
       ) : (
         <p className="text-center text-xs leading-relaxed text-[var(--cream-muted)]">
-          Saves a shareable video file (WebM/MP4) to your device — not the website install popup.
+          This saves a normal video file to Downloads. If Chrome shows “Install app”, tap Cancel — that is not the video.
         </p>
       )}
 
