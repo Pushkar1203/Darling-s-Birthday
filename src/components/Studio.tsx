@@ -2,6 +2,7 @@ import { ImagePlus, Play, Sparkles, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { SAMPLE_PHOTOS } from '../samplePhotos'
 import type { FilmConfig, Photo } from '../types'
+import { DownloadButtons } from './DownloadButtons'
 
 type StudioProps = {
   config: FilmConfig
@@ -89,13 +90,13 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
 
       <div className="relative mx-auto flex min-h-full max-w-5xl flex-col px-5 py-10 sm:px-8 sm:py-14">
         <header className="mb-10 max-w-2xl">
-          <p className="font-script text-3xl text-[var(--blush)] sm:text-4xl">for my darling</p>
+          <p className="font-script text-3xl text-[var(--blush)] sm:text-4xl">free for everyone</p>
           <h1 className="font-display mt-2 text-4xl leading-tight tracking-tight text-[var(--cream)] sm:text-6xl">
             Darling&apos;s Birthday
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--cream-muted)] sm:text-lg">
-            Drop in your favorite photos of her — and of the two of you — then press play. The more
-            photos you add, the crisper and snappier the film becomes.
+            Make a cinematic birthday film for anyone you love — free, no sign-up. Drop in photos,
+            add a message, and press play. The more photos you add, the crisper it gets.
           </p>
         </header>
 
@@ -275,6 +276,8 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
             <p className="text-center text-xs leading-relaxed text-[var(--cream-muted)]">
               Tip: 8–16 photos feel especially crisp. Landscape and portrait both work.
             </p>
+
+            <DownloadButtons />
           </section>
         </div>
       </div>

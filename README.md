@@ -1,12 +1,15 @@
 # Darling's Birthday
 
-A cinematic birthday tribute you can personalize with photos of her — and of the two of you. More photos make the film crisper and snappier.
+A free cinematic birthday film maker. Anyone can add photos, personalize a message, and play a romantic full-screen tribute.
 
-## What it does
+## Features
 
-1. Add photos (drag and drop or file picker)
-2. Set her name, your name, and a birthday message
-3. Press **Play birthday film** for a full-screen romantic sequence with soft motion, captions, and a finale card
+- Drag-and-drop photos, reorder, personalize names + message
+- Cinematic playback with Ken Burns, captions, and a closing kiss beat
+- Crisper pacing as you add more photos
+- Install on Android or iPhone (PWA) from the Download buttons
+
+Photos stay in the browser — nothing is uploaded to a server.
 
 ## Run locally
 
@@ -19,8 +22,7 @@ Open the URL Vite prints (default `http://127.0.0.1:3847`).
 
 ## Tips
 
-- 6–12 photos feel best
-- Reorder photos with the arrows on each thumbnail
+- 8–16 photos feel especially crisp
 - Keyboard while the film plays: `Space` pause/play, `←` / `→` skip scenes, `Esc` close
-
-Photos stay in this browser session (and in local storage when they fit). Nothing is uploaded to a server.
+- Android: use **Download for Android** (or Chrome → Install app)
+- iPhone: **Download for iOS** shows Safari’s Add to Home Screen steps

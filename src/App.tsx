@@ -8,7 +8,7 @@ const STORAGE_KEY = 'birthday-film-config-v1'
 
 const initialConfig: FilmConfig = {
   herName: '',
-  fromName: 'Pushkar',
+  fromName: '',
   message: DEFAULT_MESSAGE,
   photos: [],
 }
@@ -20,7 +20,7 @@ function loadConfig(): FilmConfig {
     const parsed = JSON.parse(raw) as Partial<FilmConfig>
     return {
       herName: typeof parsed.herName === 'string' ? parsed.herName : '',
-      fromName: typeof parsed.fromName === 'string' ? parsed.fromName : 'Pushkar',
+      fromName: typeof parsed.fromName === 'string' ? parsed.fromName : '',
       message: typeof parsed.message === 'string' ? parsed.message : DEFAULT_MESSAGE,
       photos: Array.isArray(parsed.photos)
         ? parsed.photos.filter(
