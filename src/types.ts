@@ -18,12 +18,16 @@ export type MusicTrack = {
   name: string
 }
 
+export type Platform = 'mobile' | 'desktop'
+
 export type FilmConfig = {
   herName: string
   fromName: string
   message: string
   media: MediaItem[]
   music: MusicTrack | null
+  /** Controls framing/scaling so the film looks right on different screens. */
+  platform: Platform
 }
 
 /** @deprecated kept for localStorage migration */

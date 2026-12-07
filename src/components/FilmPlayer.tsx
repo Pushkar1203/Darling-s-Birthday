@@ -232,17 +232,29 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
 
   const herName = config.herName.trim() || 'you'
   const fromName = config.fromName.trim() || 'me'
+  const platform = config.platform ?? 'mobile'
+  const isDesktop = platform === 'desktop'
   const overlay = `linear-gradient(180deg, rgba(8,7,6,${0.12 + (1 - pacing.crispness) * 0.12}) 0%, rgba(8,7,6,${0.05 + (1 - pacing.crispness) * 0.08}) 45%, rgba(8,7,6,${pacing.overlayBottom}) 100%)`
   const kissStills = pickKissStills(config.media)
+  const objectFitClass = isDesktop ? 'object-contain' : 'object-cover'
+  const kenScale = isDesktop ? Math.min(pacing.kenScale, 1.02) : Math.min(pacing.kenScale, 1.04)
+  const kenDxIn = isDesktop ? '-0.45%' : '-0.85%'
+  const kenDyIn = isDesktop ? '-0.25%' : '-0.45%'
+  const kenDxOut = isDesktop ? '0.45%' : '0.85%'
+  const kenDyOut = isDesktop ? '0.25%' : '0.45%'
 
   return (
     <div
       className="fixed inset-0 z-50 overflow-hidden bg-[var(--film)] text-[var(--cream)]"
       style={
         {
-          '--ken-scale': String(pacing.kenScale),
+          '--ken-scale': String(kenScale),
           '--ken-duration': `${pacing.kenDurationSec}s`,
           '--grain-opacity': String(pacing.grainOpacity),
+          '--ken-dx-in': kenDxIn,
+          '--ken-dy-in': kenDyIn,
+          '--ken-dx-out': kenDxOut,
+          '--ken-dy-out': kenDyOut,
         } as CSSProperties
       }
     >
@@ -299,7 +311,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                     ref={videoRef}
                     src={activeMedia.url}
                     poster={activeMedia.posterUrl}
-                    className="photo-frame h-full w-full object-cover"
+                    className={`photo-frame h-full w-full ${objectFitClass}`}
                     playsInline
                     muted={!activeMedia.keepAudio}
                     loop={false}
@@ -309,7 +321,7 @@ export function FilmPlayer({ config, onClose }: FilmPlayerProps) {
                     src={activeMedia?.url}
                     alt=""
                     decoding="sync"
-                    className={`photo-frame h-full w-full object-cover ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
+                    className={`photo-frame h-full w-full ${objectFitClass} ${scene.ken === 'in' ? 'ken-in' : 'ken-out'}`}
                   />
                 )}
                 <div className="absolute inset-0" style={{ background: overlay }} />

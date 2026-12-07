@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { DEFAULT_MESSAGE } from './captions'
 import { FilmPlayer } from './components/FilmPlayer'
 import { Studio } from './components/Studio'
-import type { FilmConfig, MediaItem } from './types'
+import type { FilmConfig, MediaItem, Platform } from './types'
 
 const STORAGE_KEY = 'birthday-film-config-v2'
 
@@ -12,6 +12,7 @@ const initialConfig: FilmConfig = {
   message: DEFAULT_MESSAGE,
   media: [],
   music: null,
+  platform: 'mobile',
 }
 
 function isMediaItem(value: unknown): value is MediaItem {
@@ -54,6 +55,8 @@ function loadConfig(): FilmConfig {
       message: typeof parsed.message === 'string' ? parsed.message : DEFAULT_MESSAGE,
       media,
       music: null,
+      platform:
+        parsed.platform === 'desktop' || parsed.platform === 'mobile' ? (parsed.platform as Platform) : 'mobile',
     }
   } catch {
     return initialConfig
@@ -72,6 +75,7 @@ export default function App() {
         message: config.message,
         media: config.media.filter((item) => item.kind === 'image' && !item.url.startsWith('blob:')),
         music: null,
+        platform: config.platform,
       }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(persistable))
     } catch {

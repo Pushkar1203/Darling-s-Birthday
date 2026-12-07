@@ -368,6 +368,27 @@ export function Studio({ config, onChange, onPlay }: StudioProps) {
               )}
             </div>
 
+            <div className="rounded-[1.75rem] border border-[color-mix(in_oklab,var(--cream)_12%,transparent)] bg-[color-mix(in_oklab,var(--ink-soft)_88%,transparent)] p-6 sm:p-7">
+              <div className="mb-4 flex items-center gap-2 text-[var(--champagne)]">
+                <div className="h-4 w-4 rounded-full bg-[color-mix(in_oklab,var(--champagne)_35%,transparent)]" />
+                <span className="text-xs font-medium tracking-[0.22em] uppercase">For this screen</span>
+              </div>
+              <p className="text-sm leading-relaxed text-[var(--cream-muted)]">
+                If your photo looks too zoomed in, pick the right frame for your device.
+              </p>
+              <label className="mt-4 block space-y-2">
+                <span className="text-sm text-[var(--cream-muted)]">Platform</span>
+                <select
+                  value={config.platform}
+                  onChange={(event) => onChange({ ...config, platform: event.target.value as any })}
+                  className="w-full rounded-2xl border border-[color-mix(in_oklab,var(--cream)_14%,transparent)] bg-[var(--ink)] px-4 py-3 text-[var(--cream)] outline-none transition placeholder:text-[color-mix(in_oklab,var(--cream)_35%,transparent)] focus:border-[var(--champagne)]"
+                >
+                  <option value="mobile">Phone / Reels (9:16)</option>
+                  <option value="desktop">Desktop / TV (16:9)</option>
+                </select>
+              </label>
+            </div>
+
             <button
               type="button"
               disabled={!canPlay}

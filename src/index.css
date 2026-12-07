@@ -98,13 +98,15 @@ textarea {
     transform: scale(1) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(var(--ken-scale, 1.08)) translate3d(-1.2%, -0.6%, 0);
+    transform: scale(var(--ken-scale, 1.08))
+      translate3d(var(--ken-dx-in, -1.2%), var(--ken-dy-in, -0.6%), 0);
   }
 }
 
 @keyframes ken-burns-out {
   from {
-    transform: scale(var(--ken-scale, 1.08)) translate3d(1.2%, 0.6%, 0);
+    transform: scale(var(--ken-scale, 1.08))
+      translate3d(var(--ken-dx-out, 1.2%), var(--ken-dy-out, 0.6%), 0);
   }
   to {
     transform: scale(1) translate3d(0, 0, 0);
